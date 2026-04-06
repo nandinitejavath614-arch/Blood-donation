@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BloodConnect — Donate Blood, Save Lives</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red: #C0392B;
+    --red2: #E74C3C;
+    --red-light: #FDECEA;
+    --red-mid: #F5B7B1;
+    --cream: #FDF6F0;
+    --dark: #1A0A08;
+    --card: #fff;
+    --muted: #7B5E5A;
+    --border: #F5C6C2;
+    --success: #1B7A4C;
+    --success-bg: #E8F5EE;
+  }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--dark);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    box-shadow: 0 0 40px rgba(0,0,0,0.08);
+  }
+  .screen { display: none; animation: fadeIn 0.3s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #9B1B1B 0%, #C0392B 60%, #E74C3C 100%);
+    padding: 2.5rem 1.5rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -30px;
+    width: 220px; height: 220px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 50%;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 span { color: #FFB3AE; }
+  .hero p { color: rgba(255,255,255,0.8); font-size: 0.95rem; line-height: 1.6; max-width: 300px; }
+  .hero-drop { position: absolute; right: 1.5rem; top: 1.8rem; font-size: 3.5rem; opacity: 0.25; }
+
+  /* Stats */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-cell { padding: 1rem 0.75rem; text-align: center; border-right: 1px solid var(--border); }
+  .stat-cell:last-child { border-right: none; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--red); line-height: 1; }
+  .stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.5px; margin-top: 2px; text-transform: uppercase; }
+
+  /* Nav */
+  .nav {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    padding: 0 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    flex: none;
+    padding: 0.85rem 1.1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav-btn.active { color: var(--red); border-bottom-color: var(--red); }
+  .nav-btn:hover { color: var(--red); }
+
+  /* Content */
+  .content { padding: 1.25rem; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--dark); margin-bottom: 1rem; }
+
+  /* Card */
+  .card { background: #fff; border-radius: 14px; border: 1px solid var(--border); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-row { display: flex; align-items: center; gap: 0.75rem; }
+
+  /* Blood badges */
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; flex-shrink: 0;
+  }
+  .badge.a-pos  { background: #FEE8E6; color: #C0392B; }
+  .badge.b-pos  { background: #E8F0FE; color: #2855C0; }
+  .badge.o-neg  { background: #FFF3E0; color: #E65100; }
+  .badge.ab-pos { background: #F3E5F5; color: #7B1FA2; }
+  .badge.b-neg  { background: #E8F5E9; color: #2E7D32; }
+  .badge.a-neg  { background: #FFF8E1; color: #F57F17; }
+  .badge.o-pos  { background: #FEE8E6; color: #B71C1C; }
+  .badge.ab-neg { background: #FCE4EC; color: #AD1457; }
+
+  .donor-name { font-weight: 500; font-size: 0.95rem; color: var(--dark); }
+  .donor-info { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .urgency { margin-left: auto; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; }
+  .urgency.urgent   { background: #FDECEA; color: #C0392B; }
+  .urgency.normal   { background: #E8F5EE; color: #1B7A4C; }
+  .urgency.moderate { background: #FFF3E0; color: #E65100; }
+
+  /* Buttons */
+  .btn { width: 100%; padding: 0.9rem; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: #9B1B1B; }
+  .btn-outline { background: transparent; color: var(--red); border: 1.5px solid var(--red); }
+  .btn-outline:hover { background: var(--red-light); }
+
+  /* Blood type grid */
+  .blood-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 1rem; }
+  .blood-chip { border-radius: 10px; padding: 0.6rem 0.4rem; text-align: center; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+  .blood-chip:hover { transform: translateY(-2px); }
+  .blood-chip.selected { border-color: var(--red); }
+  .blood-chip .type { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; }
+  .blood-chip .compat { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .blood-chip.ap  { background: #FEE8E6; } .blood-chip.ap  .type { color: #C0392B; }
+  .blood-chip.am  { background: #FFF8E1; } .blood-chip.am  .type { color: #F57F17; }
+  .blood-chip.bp  { background: #E8F0FE; } .blood-chip.bp  .type { color: #2855C0; }
+  .blood-chip.bm  { background: #E8F5E9; } .blood-chip.bm  .type { color: #2E7D32; }
+  .blood-chip.abp { background: #F3E5F5; } .blood-chip.abp .type { color: #7B1FA2; }
+  .blood-chip.abm { background: #FCE4EC; } .blood-chip.abm .type { color: #AD1457; }
+  .blood-chip.op  { background: #FFF3E0; } .blood-chip.op  .type { color: #E65100; }
+  .blood-chip.om  { background: #EFEBE9; } .blood-chip.om  .type { color: #4E342E; }
+
+  /* Form */
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 0.7rem 0.9rem; border-radius: 10px;
+    border: 1.5px solid var(--border); font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; color: var(--dark); background: #fff; outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--red); }
+
+  /* Centers */
+  .center-card {
+    background: #fff; border-radius: 14px; border: 1px solid var(--border);
+    padding: 1rem 1.25rem; margin-bottom: 0.75rem; display: flex; align-items: center;
+    gap: 1rem; cursor: pointer; transition: all 0.2s;
+  }
+  .center-card:hover { border-color: var(--red); transform: translateX(3px); }
+  .center-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--red-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.2rem; }
+  .center-name { font-weight: 500; font-size: 0.9rem; }
+  .center-dist { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .center-slots { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--success); background: var(--success-bg); padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+
+  /* Progress bars */
+  .progress-bar { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 0.4rem 0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #C0392B, #E74C3C); border-radius: 4px; transition: width 0.5s ease; }
+  .blood-need { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+  .blood-need-type { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; }
+  .blood-need-pct { font-size: 12px; color: var(--muted); }
+
+  /* Tip card */
+  .tip-card { background: linear-gradient(135deg, var(--red-light), #fff); border: 1px solid var(--red-mid); border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .tip-icon { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .tip-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; color: var(--red); margin-bottom: 0.3rem; }
+  .tip-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: var(--dark); color: #fff; padding: 0.75rem 1.5rem;
+    border-radius: 30px; font-size: 0.875rem; font-weight: 500;
+    z-index: 1000; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* AI chat */
+  .ai-bubble {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 1rem 1.25rem; margin-bottom: 0.75rem; position: relative;
+    line-height: 1.6; font-size: 0.9rem;
+  }
+  .ai-bubble::before {
+    content: 'AI'; position: absolute; top: -8px; left: 12px;
+    background: var(--red); color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 8px; font-family: 'Syne', sans-serif;
+  }
+  .user-bubble {
+    background: var(--red-light); border: 1px solid var(--red-mid);
+    border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 0.75rem;
+    font-size: 0.9rem; line-height: 1.6;
+  }
+  .user-bubble-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .ai-input-row { display: flex; gap: 0.6rem; margin-top: 0.75rem; }
+  .ai-input-row input {
+    flex: 1; padding: 0.65rem 0.9rem; border-radius: 10px;
+    border: 1.5px solid var(--border); font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem; outline: none; color: var(--dark); background: #fff;
+  }
+  .ai-input-row input:focus { border-color: var(--red); }
+  .ai-send {
+    background: var(--red); color: #fff; border: none; border-radius: 10px;
+    padding: 0 1rem; cursor: pointer; font-size: 0.9rem; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .ai-send:hover { background: #9B1B1B; }
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: dot-bounce 1.2s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot-bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Eligibility checker */
+  .eligibility-result { border-radius: 12px; padding: 1rem; margin-top: 1rem; display: none; }
+  .eligibility-result.eligible { background: var(--success-bg); border: 1px solid #A5D6B5; color: var(--success); }
+  .eligibility-result.not-eligible { background: var(--red-light); border: 1px solid var(--red-mid); color: var(--red); }
+  .eligibility-result h3 { font-family: 'Syne', sans-serif; font-weight: 700; margin-bottom: 0.4rem; }
+  .eligibility-result p { font-size: 13px; line-height: 1.5; }
+
+  /* FAQ accordion */
+  .faq-item { border-bottom: 1px solid var(--border); }
+  .faq-q { padding: 0.9rem 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 0.9rem; }
+  .faq-q:hover { color: var(--red); }
+  .faq-arrow { transition: transform 0.2s; font-size: 0.8rem; }
+  .faq-a { display: none; font-size: 13px; color: var(--muted); line-height: 1.6; padding-bottom: 0.9rem; }
+  .faq-item.open .faq-a { display: block; }
+  .faq-item.open .faq-arrow { transform: rotate(180deg); }
+
+  /* Compatibility table */
+  .compat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .compat-table th { background: var(--red); color: #fff; padding: 0.5rem; text-align: center; font-family: 'Syne', sans-serif; font-weight: 700; }
+  .compat-table td { padding: 0.4rem; text-align: center; border: 1px solid var(--border); }
+  .compat-table .yes { color: var(--success); font-weight: 700; }
+  .compat-table .no  { color: #ccc; }
+  .compat-table tr:nth-child(even) td { background: #FFF8F7; }
+
+  @media (max-width: 360px) {
+    .hero h1 { font-size: 1.9rem; }
+    .blood-grid { grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+    .blood-chip .type { font-size: 0.95rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-drop">🩸</div>
+  <div class="hero-tag">BloodConnect</div>
+  <h1>Donate Blood,<br><span>Save Lives</span></h1>
+  <p>Connect with donors &amp; centers near you. Every donation counts.</p>
+</div>
+
+<!-- STATS -->
+<div class="stats-strip">
+  <div class="stat-cell"><div class="stat-num">3.2k</div><div class="stat-lbl">Donors</div></div>
+  <div class="stat-cell"><div class="stat-num">847</div><div class="stat-lbl">Saved</div></div>
+  <div class="stat-cell"><div class="stat-num">12</div><div class="stat-lbl">Centers</div></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showTab('find', this)">Find Donors</button>
+  <button class="nav-btn" onclick="showTab('request', this)">Request Blood</button>
+  <button class="nav-btn" onclick="showTab('centers', this)">Centers</button>
+  <button class="nav-btn" onclick="showTab('ai', this)">AI Assistant</button>
+  <button class="nav-btn" onclick="showTab('register', this)">Register</button>
+  <button class="nav-btn" onclick="showTab('info', this)">Info</button>
+</nav>
+
+<!-- FIND DONORS TAB -->
+<div id="tab-find" class="screen active">
+  <div class="content">
+    <div class="section-title">Blood Supply Status</div>
+    <div class="card">
+      <div id="supply-list"></div>
+    </div>
+    <div class="section-title">Available Donors</div>
+    <div style="margin-bottom:0.75rem">
+      <input type="text" placeholder="Filter by blood type or city..." id="filter-input"
+        style="width:100%;padding:0.7rem 0.9rem;border-radius:10px;border:1.5px solid var(--border);font-family:'DM Sans',sans-serif;font-size:0.875rem;outline:none;color:var(--dark)"
+        oninput="filterDonors(this.value)">
+    </div>
+    <div id="donor-list"></div>
+  </div>
+</div>
+
+<!-- REQUEST BLOOD TAB -->
+<div id="tab-request" class="screen">
+  <div class="content">
+    <div class="section-title">Request Blood</div>
+    <div class="card">
+      <div class="form-group">
+        <label>Patient Name</label>
+        <input type="text" placeholder="Full name" id="req-name">
+      </div>
+      <div class="form-group">
+        <label>Blood Type Needed</label>
+        <div class="blood-grid" id="blood-selector"></div>
+      </div>
+      <div class="form-group">
+        <label>Hospital / Location</label>
+        <input type="text" placeholder="Hospital name &amp; city" id="req-hospital">
+      </div>
+      <div class="form-group">
+        <label>Contact Number</label>
+        <input type="tel" placeholder="+91 XXXXX XXXXX" id="req-phone">
+      </div>
+      <div class="form-group">
+        <label>Units Required</label>
+        <select id="req-units">
+          <option>1 unit</option>
+          <option>2 units</option>
+          <option>3 units</option>
+          <option>4+ units</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Urgency</label>
+        <select id="req-urgency">
+          <option>Critical (within 6 hrs)</option>
+          <option>Urgent (within 24 hrs)</option>
+          <option>Moderate (within 3 days)</option>
+          <option>Scheduled</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Additional Notes</label>
+        <input type="text" placeholder="Any special requirements..." id="req-notes">
+      </div>
+      <button class="btn btn-primary" onclick="submitRequest()">Send Request to Donors</button>
+    </div>
+  </div>
+</div>
+
+<!-- CENTERS TAB -->
+<div id="tab-centers" class="screen">
+  <div class="content">
+    <div class="section-title">Donation Centers Near You</div>
+    <div id="centers-list"></div>
+    <div class="tip-card">
+      <div class="tip-icon">💡</div>
+      <div class="tip-title">Before you donate</div>
+      <div class="tip-text">Drink plenty of water, eat a healthy meal, and get a good night's sleep. Avoid alcohol 24 hours before donation.</div>
+    </div>
+    <div class="tip-card" style="background:linear-gradient(135deg,#E8F5EE,#fff);border-color:#A5D6B5">
+      <div class="tip-icon">✅</div>
+      <div class="tip-title" style="color:var(--success)">After you donate</div>
+      <div class="tip-text">Rest for 10–15 minutes, drink extra fluids, avoid heavy lifting and strenuous exercise for 24 hours. Eat iron-rich foods like spinach and lentils.</div>
+    </div>
+  </div>
+</div>
+
+<!-- AI ASSISTANT TAB -->
+<div id="tab-ai" class="screen">
+  <div class="content">
+    <div class="section-title">AI Health Assistant</div>
+    <div id="chat-area" style="min-height:200px"></div>
+    <div class="ai-input-row">
+      <input type="text" id="ai-input"
+        placeholder="Ask about eligibility, tips, blood types..."
+        onkeydown="if(event.key==='Enter') sendAI()">
+      <button class="ai-send" onclick="sendAI()">Ask ↗</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:0.6rem;text-align:center">
+      Powered by Claude AI · Not a substitute for medical advice
+    </p>
+  </div>
+</div>
+
+<!-- REGISTER TAB -->
+<div id="tab-register" class="screen">
+  <div class="content">
+    <div class="section-title">Become a Donor</div>
+    <div class="card">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" placeholder="Your name" id="reg-name">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" placeholder="+91 XXXXX XXXXX" id="reg-phone">
+      </div>
+      <div class="form-group">
+        <label>Email (optional)</label>
+        <input type="email" placeholder="you@email.com" id="reg-email">
+      </div>
+      <div class="form-group">
+        <label>Blood Type</label>
+        <div class="blood-grid" id="reg-blood-selector"></div>
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" placeholder="Your city" id="reg-city">
+      </div>
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" placeholder="18–65" min="18" max="65" id="reg-age">
+      </div>
+      <div class="form-group">
+        <label>Last Donation Date (if any)</label>
+        <input type="date" id="reg-lastdate">
+      </div>
+      <button class="btn btn-primary" onclick="registerDonor()" style="margin-bottom:0.75rem">Register as Donor</button>
+      <button class="btn btn-outline" onclick="checkEligibility()">Check My Eligibility</button>
+      <div class="eligibility-result" id="elig-result">
+        <h3 id="elig-title"></h3>
+        <p id="elig-msg"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INFO TAB -->
+<div id="tab-info" class="screen">
+  <div class="content">
+    <div class="section-title">Blood Compatibility Chart</div>
+    <div class="card" style="overflow-x:auto">
+      <table class="compat-table">
+        <thead>
+          <tr>
+            <th>Donor ↓ / Recipient →</th>
+            <th>A+</th><th>A−</th><th>B+</th><th>B−</th>
+            <th>AB+</th><th>AB−</th><th>O+</th><th>O−</th>
+          </tr>
+        </thead>
+        <tbody id="compat-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title" style="margin-top:1.25rem">Frequently Asked Questions</div>
+    <div class="card" id="faq-container"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── DATA ──────────────────────────────────────────── */
+const BLOOD_TYPES = [
+  { code:'A+',  cls:'ap',  compat:'Gives to A+, AB+' },
+  { code:'A−',  cls:'am',  compat:'Universal A donor' },
+  { code:'B+',  cls:'bp',  compat:'Gives to B+, AB+' },
+  { code:'B−',  cls:'bm',  compat:'Rare type' },
+  { code:'AB+', cls:'abp', compat:'Universal recipient' },
+  { code:'AB−', cls:'abm', compat:'Very rare' },
+  { code:'O+',  cls:'op',  compat:'Universal donor+' },
+  { code:'O−',  cls:'om',  compat:'Universal donor' },
+];
+
+const SUPPLY = {
+  'O−':18,'O+':42,'A−':25,'A+':61,'B−':15,'B+':55,'AB−':8,'AB+':38
+};
+
+const DONORS = [
+  { name:'Priya Sharma',    type:'O−',  badgeCls:'o-neg',  city:'Hyderabad',    last:'3 months ago',  urgent:true  },
+  { name:'Rajesh Kumar',    type:'A+',  badgeCls:'a-pos',  city:'Hyderabad',    last:'6 months ago',  urgent:false },
+  { name:'Ananya Reddy',    type:'B+',  badgeCls:'b-pos',  city:'Secunderabad', last:'4 months ago',  urgent:false },
+  { name:'Mohammed Ali',    type:'O+',  badgeCls:'o-pos',  city:'Hyderabad',    last:'2 months ago',  urgent:true  },
+  { name:'Lakshmi Devi',   type:'AB−', badgeCls:'ab-neg', city:'Hyderabad',    last:'8 months ago',  urgent:false },
+  { name:'Vikram Nair',    type:'B−',  badgeCls:'b-neg',  city:'Kukatpally',   last:'5 months ago',  urgent:true  },
+  { name:'Sunita Rao',     type:'A−',  badgeCls:'a-neg',  city:'Hyderabad',    last:'7 months ago',  urgent:false },
+  { name:'Arun Mehta',     type:'AB+', badgeCls:'ab-pos', city:'Madhapur',     last:'1 year ago',    urgent:false },
+];
+
+const CENTERS = [
+  { name:'NIMS Blood Bank',       dist:'1.2 km', slots:8,  open:'9 AM – 5 PM',  emoji:'🏥' },
+  { name:'Apollo Hospital BD',    dist:'2.4 km', slots:14, open:'8 AM – 8 PM',  emoji:'🏥' },
+  { name:'Yashoda Donation Ctr',  dist:'3.1 km', slots:6,  open:'10 AM – 4 PM', emoji:'🏥' },
+  { name:'Rainbow Children Hosp', dist:'4.7 km', slots:3,  open:'9 AM – 3 PM',  emoji:'🏥' },
+  { name:'Care Hospital Banjara', dist:'5.2 km', slots:10, open:'8 AM – 6 PM',  emoji:'🏥' },
+];
+
+const COMPAT = {
+  'A+':  ['A+','AB+'],
+  'A−':  ['A+','A−','AB+','AB−'],
+  'B+':  ['B+','AB+'],
+  'B−':  ['B+','B−','AB+','AB−'],
+  'AB+': ['AB+'],
+  'AB−': ['AB+','AB−'],
+  'O+':  ['A+','B+','O+','AB+'],
+  'O−':  ['A+','A−','B+','B−','O+','O−','AB+','AB−'],
+};
+
+const FAQS = [
+  { q:'Who can donate blood?', a:'Anyone aged 18–65, weighing over 50 kg, in good health, with no recent serious illness, surgery, or tattoos in the past 6 months can donate.' },
+  { q:'How often can I donate?', a:'Whole blood: every 56 days (about 8 weeks). Platelets: every 7 days, up to 24 times/year. Plasma: every 28 days.' },
+  { q:'Does donating blood hurt?', a:'You may feel a slight sting when the needle is inserted, but the process itself is painless. The whole donation takes 8–10 minutes.' },
+  { q:'What happens to my blood?', a:'It is tested, processed, and separated into components — red cells, platelets, and plasma — each of which can help different patients.' },
+  { q:'Can I donate if I have diabetes?', a:'Yes, if your diabetes is well-controlled with oral medication or diet, you may be eligible. Those on insulin should check with the donation center.' },
+  { q:'What should I eat before donating?', a:'Eat a healthy, iron-rich meal 3 hours before. Avoid fatty foods. Drink at least 500 ml of water. Avoid alcohol for 24 hours beforehand.' },
+];
+
+/* ── BUILD UI ──────────────────────────────────────── */
+function buildSupply() {
+  const el = document.getElementById('supply-list');
+  el.innerHTML = Object.entries(SUPPLY).map(([type, pct]) => `
+    <div class="blood-need">
+      <span class="blood-need-type">${type}</span>
+      <span class="blood-need-pct">${pct}%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" style="width:${pct}%"></div>
+    </div>
+  `).join('');
+}
+
+function buildDonors(list) {
+  const el = document.getElementById('donor-list');
+  if (!list.length) { el.innerHTML = '<p style="color:var(--muted);font-size:0.9rem;padding:0.5rem 0">No donors found.</p>'; return; }
+  el.innerHTML = list.map(d => `
+    <div class="card card-row" style="cursor:pointer" onclick="showToast('Contacting ${d.name}…')">
+      <div class="badge ${d.badgeCls}">${d.type}</div>
+      <div>
+        <div class="donor-name">${d.name}</div>
+        <div class="donor-info">${d.city} · Last donated ${d.last}</div>
+      </div>
+      <span class="urgency ${d.urgent ? 'urgent' : 'normal'}">${d.urgent ? 'Urgent' : 'Available'}</span>
+    </div>`).join('');
+}
+
+function filterDonors(q) {
+  q = q.toLowerCase();
+  buildDonors(q ? DONORS.filter(d =>
+    d.type.toLowerCase().includes(q) ||
+    d.city.toLowerCase().includes(q) ||
+    d.name.toLowerCase().includes(q)
+  ) : DONORS);
+}
+
+function buildCenters() {
+  const el = document.getElementById('centers-list');
+  el.innerHTML = CENTERS.map(c => `
+    <div class="center-card" onclick="showToast('Opening ${c.name}…')">
+      <div class="center-icon">${c.emoji}</div>
+      <div>
+        <div class="center-name">${c.name}</div>
+        <div class="center-dist">${c.dist} away · ${c.open}</div>
+      </div>
+      <div class="center-slots">${c.slots} slots</div>
+    </div>`).join('');
+}
+
+function buildBloodGrid(containerId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = BLOOD_TYPES.map(b => `
+    <div class="blood-chip ${b.cls}" onclick="selectBlood('${containerId}', this)">
+      <div class="type">${b.code}</div>
+      <div class="compat">${b.compat.split(' ')[0]}</div>
+    </div>`).join('');
+}
+
+function selectBlood(containerId, el) {
+  document.querySelectorAll(`#${containerId} .blood-chip`).forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function buildCompatTable() {
+  const types = ['A+','A−','B+','B−','AB+','AB−','O+','O−'];
+  const tbody = document.getElementById('compat-tbody');
+  tbody.innerHTML = types.map(donor => `
+    <tr>
+      <td style="font-family:'Syne',sans-serif;font-weight:700;background:#FFF8F7">${donor}</td>
+      ${types.map(rec =>
+        `<td class="${COMPAT[donor].includes(rec) ? 'yes' : 'no'}">${COMPAT[donor].includes(rec) ? '✓' : '·'}</td>`
+      ).join('')}
+    </tr>`).join('');
+}
+
+function buildFAQ() {
+  const el = document.getElementById('faq-container');
+  el.innerHTML = FAQS.map((f, i) => `
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-q" onclick="toggleFAQ(${i})">
+        <span>${f.q}</span>
+        <span class="faq-arrow">▾</span>
+      </div>
+      <div class="faq-a">${f.a}</div>
+    </div>`).join('');
+}
+
+function toggleFAQ(i) {
+  const item = document.getElementById('faq-' + i);
+  item.classList.toggle('open');
+}
+
+/* ── ACTIONS ───────────────────────────────────────── */
+function showTab(tab, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function submitRequest() {
+  const name  = document.getElementById('req-name').value.trim();
+  const hosp  = document.getElementById('req-hospital').value.trim();
+  const phone = document.getElementById('req-phone').value.trim();
+  if (!name || !hosp || !phone) { showToast('Please fill all required fields'); return; }
+  showToast('Request sent to ' + DONORS.length + ' nearby donors!');
+  ['req-name','req-hospital','req-phone','req-notes'].forEach(id => document.getElementById(id).value = '');
+}
+
+function registerDonor() {
+  const name  = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const age   = parseInt(document.getElementById('reg-age').value) || 0;
+  if (!name || !phone) { showToast('Please fill required fields'); return; }
+  if (age && (age < 18 || age > 65)) { showToast('Age must be between 18 and 65'); return; }
+  showToast('Welcome! You are now a registered donor 🙌');
+  ['reg-name','reg-phone','reg-email','reg-city','reg-age'].forEach(id => document.getElementById(id).value = '');
+  document.querySelectorAll('#reg-blood-selector .blood-chip').forEach(c => c.classList.remove('selected'));
+}
+
+function checkEligibility() {
+  const age     = parseInt(document.getElementById('reg-age').value) || 0;
+  const result  = document.getElementById('elig-result');
+  const title   = document.getElementById('elig-title');
+  const msg     = document.getElementById('elig-msg');
+  result.style.display = 'block';
+  if (!age) {
+    result.className = 'eligibility-result not-eligible';
+    title.textContent = 'Please enter your age';
+    msg.textContent   = 'We need your age to check eligibility.';
+    return;
+  }
+  if (age < 18) {
+    result.className = 'eligibility-result not-eligible';
+    title.textContent = 'Not eligible yet';
+    msg.textContent   = 'You must be at least 18 years old to donate blood.';
+  } else if (age > 65) {
+    result.className = 'eligibility-result not-eligible';
+    title.textContent = 'Age limit exceeded';
+    msg.textContent   = 'Blood donation is generally recommended for those aged 18–65.';
+  } else {
+    result.className = 'eligibility-result eligible';
+    title.textContent = 'You may be eligible!';
+    msg.textContent   = 'Based on your age, you could be eligible to donate. Visit your nearest center for a full health screening.';
+  }
+}
+
+/* ── AI ASSISTANT (Claude API — streaming) ─────────── */
+let chatHistory = [];
+
+async function sendAI() {
+  const input = document.getElementById('ai-input');
+  const msg   = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  const area = document.getElementById('chat-area');
+  area.innerHTML += `
+    <div class="user-bubble">
+      <div class="user-bubble-label">You</div>
+      ${msg}
+    </div>`;
+
+  const loadId = 'load-' + Date.now();
+  area.innerHTML += `
+    <div class="ai-bubble" id="${loadId}">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>`;
+  area.scrollTop = area.scrollHeight;
+
+  chatHistory.push({ role: 'user', content: msg });
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a friendly blood donation health assistant. Help users with:
+- Blood donation eligibility (age 18-65, weight >50kg, no recent serious illness, no tattoos in past 6 months)
+- Blood type compatibility (O- is universal donor, AB+ is universal recipient)
+- Preparation tips (hydrate, eat well, sleep, no alcohol 24hrs before)
+- Post-donation care (rest, fluids, avoid strenuous activity for 24hrs)
+- Donation frequency (whole blood: every 56 days, platelets: every 7 days, up to 24 times/year)
+- Benefits (free health screening, save up to 3 lives per donation)
+Keep responses concise, warm, and encouraging. Use • for bullet lists.`,
+        messages: chatHistory
+      })
+    });
+
+    const data  = await res.json();
+    const reply = (data.content || []).map(c => c.text || '').join('') || 'Sorry, I could not respond. Please try again.';
+    chatHistory.push({ role: 'assistant', content: reply });
+
+    const loadEl = document.getElementById(loadId);
+    if (loadEl) {
+      loadEl.innerHTML = reply
+        .replace(/\n/g, '<br>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/•/g, '<br>•');
+    }
+    area.scrollTop = area.scrollHeight;
+
+  } catch (e) {
+    const loadEl = document.getElementById(loadId);
+    if (loadEl) loadEl.innerHTML = 'Connection error. Please check your internet and try again.';
+  }
+}
+
+function addInitialChat() {
+  const tips = [
+    'Drink at least 500 ml of water before donating.',
+    'You can save up to 3 lives with a single donation!',
+    'Wait 56 days between whole blood donations.',
+    'Eat iron-rich foods like spinach and lentils after donating.',
+  ];
+  const tip = tips[Math.floor(Math.random() * tips.length)];
+  document.getElementById('chat-area').innerHTML = `
+    <div class="ai-bubble">
+      👋 Hi! I am your Blood Donation Assistant.<br><br>
+      Ask me anything about eligibility, blood types, preparation tips, or post-donation care.<br><br>
+      💡 <em>${tip}</em>
+    </div>`;
+}
+
+/* ── INIT ──────────────────────────────────────────── */
+buildSupply();
+buildDonors(DONORS);
+buildCenters();
+buildBloodGrid('blood-selector');
+buildBloodGrid('reg-blood-selector');
+buildCompatTable();
+buildFAQ();
+addInitialChat();
+</script>
+</body>
+</html>
